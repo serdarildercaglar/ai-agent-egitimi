@@ -14,7 +14,7 @@ Her derste önce notu okuyun, sonra notebook'u çalıştırın.
 ## Gerekenler
 
 - Bir [Gemini API anahtarı](https://aistudio.google.com/apikey). Notebook sorar, dosyaya yazılmaz.
-- Ücretsiz anahtarda `gemini-3.8-flash` günde 20 istekle sınırlıydı (24 Aralık 2026). İki dersi birer kez çalıştırmak yaklaşık 12 istek harcar. Sınır dolarsa (429 hatası) `gemini-3.5-flash-lite` modeline geçin.
+- Dersler `gemini-3.5-flash-lite` kullanır. İki dersi birer kez çalıştırmak yaklaşık 12 istek harcar. Ücretsiz anahtarın günlük sınırı dolarsa (429 hatası) `gemini-3.8-flash` modeline geçebilirsiniz; onun ücretsiz sınırı günde 20 istekti (24 Aralık 2026).
 - Uçuş araması Kiwi.com'un herkese açık MCP sunucusunu kullanır; anahtar istemez. Yalnızca arama yapar, bilet almaz.
 
 `kitapcik.pdf` içindeki Poyraz Gezi Kulübü ve kuralları kurgusaldır. Son sayfası, OCR alıştırması için bilerek taranmış görüntü olarak hazırlanmıştır.

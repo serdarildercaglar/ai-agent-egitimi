@@ -40,7 +40,7 @@ class SahteModel(BaseChatModel):
         def doldur(istek):
             if "tutar" in sema.model_fields:
                 assert "1.300 TL" in OCR_METNI and "[Sayfa " in istek
-                return sema(tutar=1300, kosullar=["Bilet en az 6 gün önce alınmalı (Sayfa 1)"])
+                return sema(tutar=1300)
             butce = 100 if "100 TL" in istek else 7000
             return sema(nereden="Istanbul", adaylar=["Rome", "Izmir"], butce=butce)
 
@@ -51,7 +51,7 @@ class SahteModel(BaseChatModel):
         if isinstance(icerik, list) and any(p.get("type") == "image" for p in icerik):
             mesaj = AIMessage(OCR_METNI)
         elif self.araclar and "Merhaba" not in str(messages[-1].content):
-            hesap = {"bilet": 5000, "destek": 1300, "kalan_gun": 3}
+            hesap = {"bilet": 5000, "destek": 1300, "alis": "2027-01-01", "ucus": "2027-01-04"}
             adimlar = [("cebinden_cikan", hesap)] if self.araclar == ["cebinden_cikan"] else [
                 ("skill_yukle", {"ad": "hafta-sonu-plani"}),
                 ("search-flight", {"flyFrom": "Istanbul", "flyTo": "Izmir", "departureDate": UCUS_GUNU}),
@@ -142,18 +142,23 @@ async def graf_kurallari(ortam: dict):
     _, sonuc = await basla({"Rome": 1000, "Izmir": None}, BozukUcus)
     assert ortam["ucus_araci"].cagri == 3 and "Rome" in sonuc["__interrupt__"][0].value
 
+    # Kitapçık kuralı: 6 gün kala tam destek, 5 gün kala yarısı.
+    for gun, tutar in ((6, 3700), (5, 4350)):
+        girdi = {"bilet": 5000, "destek": 1300, "alis": date(2027, 1, 1), "ucus": date(2027, 1, 1 + gun)}
+        assert f"çıkan {tutar} TL" in ortam["cebinden_cikan"].invoke(girdi)
+
     # Tarif ülkeye göre seçilir.
     for yurt_ici, ad in ((True, "yurt-ici-plan"), (False, "yurt-disi-plan")):
         cikti = io.StringIO()
         with contextlib.redirect_stdout(cikti):
-            ortam["plan_yaz"]({**sonuc, "ucus": {**sonuc["ucus"], "yurt_ici": yurt_ici}, "kosullar": []})
+            ortam["plan_yaz"]({**sonuc, "ucus": {**sonuc["ucus"], "yurt_ici": yurt_ici}})
         assert ad in cikti.getvalue()
 
 
 async def yedek_arac(ortam: dict):
     """Kiwi.com çalışmazsa verilen kod, uçuş adımıyla uyumlu olmalı."""
     hucreler = json.loads((KOK / f"{DERSLER[1]}.ipynb").read_text(encoding="utf-8"))["cells"]
-    metin = next("".join(h["source"]) for h in hucreler if "Kiwi.com yanıt vermezse" in "".join(h["source"]))
+    metin = next("".join(h["source"]) for h in hucreler if "Kiwi.com \"Something went wrong" in "".join(h["source"]))
     exec(metin.split("```python\n")[1].split("```")[0], ortam)
     durum = {"nereden": "Istanbul", "adaylar": ["Rome"], "gidis": ortam["gidis"], "donus": ortam["donus"]}
     assert (await ortam["ucus_ara"](durum))["ucus"]["yurt_ici"] is False

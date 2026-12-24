@@ -28,12 +28,14 @@ from langchain.tools import tool
 
 
 @tool
-def cebinden_cikan(bilet: int, destek: int, kalan_gun: int) -> str:
+def cebinden_cikan(bilet: int, destek: int, alis: date, ucus: date) -> str:
     """Kulüp desteğinden sonra üyenin ödeyeceği tutarı hesaplar.
 
-    bilet ve destek TL cinsindendir. kalan_gun, bilet alınan gün ile uçuş arasındaki gün sayısıdır.
+    bilet: uçuş fiyatı, TL.
+    destek: kitapçıkta yazan tam tutar, TL. Geç bilet kesintisini bu araç uygular, siz uygulamayın.
+    alis: biletin alındığı tarih. ucus: gidiş uçuşunun tarihi.
     """
-    if kalan_gun < 6:  # kitapçık kuralı: geç alınan bilette destek yarıya iner
+    if (ucus - alis).days < 6:  # kitapçık kuralı: geç alınan bilette destek yarıya iner
         destek = destek // 2
     return f"Kulüp desteği {destek} TL, cebinizden çıkan {max(bilet - destek, 0)} TL"
 ```
@@ -42,11 +44,14 @@ def cebinden_cikan(bilet: int, destek: int, kalan_gun: int) -> str:
 - Tırnak içindeki açıklama süs değildir. Model aracı **ne zaman** ve **hangi değerlerle** kullanacağına bu metne bakarak karar verir.
 - Yarıya inme kuralı kodun içinde. Model bu kuralı unutsa bile, verdiği değerler doğruysa hesap doğru çıkar.
 
+> **Bu dersi hazırlarken karşılaştığımız iki hata:** İlk sürümde araç iki tarih yerine "kalan gün" sayısını alıyordu ve açıklamada `destek` için yalnızca "TL" yazıyordu. Bir denemede model kesintiyi önce kendisi uyguladı, araca 1.300 yerine 650 gönderdi. Bir başkasında kalan günü yanlış saydı. Kod iki seferde de hatasız çalıştı, cevap düzgün görünüyordu ama tutar yanlıştı. Açıklamaya "tam tutar" yazdık, gün hesabını da koda aldık. İki ders: **açıklamayı net yazın, hesaplanabilen şeyi modele saydırmayın.**
+
 Şimdi modele aracı tanıtıp bir soru soralım:
 
 ```python
 cevap = model.bind_tools([cebinden_cikan]).invoke(
-    "Biletim 5000 TL, kulüp desteği 1300 TL. Uçuşa 3 gün kala alıyorum. Cebimden ne çıkar?"
+    f"Biletim 5000 TL, kulüp desteği 1300 TL. Bileti bugün, {bugun} tarihinde alıyorum. "
+    f"Uçuşum {bugun + timedelta(days=3)}. Cebimden ne çıkar?"
 )
 
 print("Metin:", repr(cevap.text))
@@ -211,7 +216,7 @@ description: Kulüp üyesi için hafta sonu kaçamağı planlar, şehirleri dest
 
 # Hafta sonu planı
 
-1. Her aday şehir için `search-flight` aracını çağır. Fiyatları TRY olarak iste.
+1. Her aday şehir için `search-flight` aracını çağır. Şehirleri İngilizce adıyla yaz (Rome gibi), fiyatları TRY olarak iste. Hata veya boş sonuç gelirse aynı aramayı bir kez daha dene.
 2. Her aday şehrin uçuş desteğini ve koşullarını `kitapcik_ara` ile bul. Tarihe bağlı notlara dikkat et.
 3. Şehirleri bir tabloda karşılaştır: şehir, en ucuz gidiş-dönüş, kulüp desteği, cebinden çıkan. Son sütunu `cebinden_cikan` ile hesapla.
 4. Tek bir şehir öner ve nedenini bir cümleyle yaz.

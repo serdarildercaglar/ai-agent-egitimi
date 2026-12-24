@@ -133,7 +133,7 @@ class Seyahat(TypedDict):
     ucus: dict | None                       # son bulunan uçuş
     denenenler: Annotated[list[str], add]   # üzerine yazılmaz, eklenir
     hesap: str                              # destek ve cepten çıkan
-    kosullar: list[str]
+    kaynak: str                             # kitapçıkta bulunan bölümler
     onay: bool
     plan: str
 ```
@@ -148,7 +148,6 @@ from pydantic import BaseModel, Field
 
 class Destek(BaseModel):
     tutar: int = Field(description="Şehrin uçuş desteği, TL. Şehir listede yoksa 0. Geç bilet kesintisini uygulama")
-    kosullar: list[str] = Field(description="Desteği almak için yapılması gerekenler, sayfa numarasıyla, en fazla 4 madde")
 
 
 def destek_bul(state: Seyahat):
@@ -163,15 +162,16 @@ def destek_bul(state: Seyahat):
     hesap = cebinden_cikan.invoke({
         "bilet": ucus["fiyat"],
         "destek": destek.tutar,
-        "kalan_gun": (state["gidis"] - date.today()).days,
+        "alis": bugun,
+        "ucus": state["gidis"],
     })
-    return {"hesap": hesap, "kosullar": destek.kosullar}
+    return {"hesap": hesap, "kaynak": kaynak}
 ```
 
 Burada üç iş arka arkaya yapılıyor:
 
 1. **Ara:** Kitapçığın ilgili bölümleri bulunur. Modele "bakmak ister misin?" diye sorulmaz.
-2. **Oku:** Model metinden tutarı ve koşulları çıkarır. `with_structured_output` cevabı serbest metin yerine alanları belli bir **form** olarak verir; `tutar` artık gerçek bir sayıdır.
+2. **Oku:** Model bulunan bölümlerden destek tutarını çıkarır. `with_structured_output` cevabı serbest metin yerine alanları belli bir **form** olarak verir; `tutar` artık gerçek bir sayıdır.
 3. **Hesapla:** Çıkarma işlemini modele değil, önceki derste yazdığımız `cebinden_cikan` aracına bırakırız.
 
 | | Ajan içinde RAG | Sabit adım olarak RAG |
@@ -252,7 +252,7 @@ Bu dersin en önemli fikri burada. Model kaç kez çalışırsa çalışsın 7.0
 
 ### Servis yanıt vermezse
 
-Dış servisler bazen hata verir. Grafı kurarken bu node'a bir `RetryPolicy` ekliyoruz: hata olursa node en fazla üç kez çalışır.
+Dış servisler bazen hata verir. Grafı kurarken bu node'a bir `RetryPolicy` ekliyoruz: hata olursa biraz bekleyip yeniden dener, node en fazla üç kez çalışır.
 
 > **Dikkat:** MCP aracı hata verdiğinde Python hatası fırlatmayabilir; hatayı sıradan bir **metin** olarak döndürebilir. Kontrol etmezseniz akış yanlış veriyle devam eder. Bizde metin JSON'a çevrilemediği için adım durur ve yeniden denenir.
 
@@ -271,10 +271,10 @@ description: Yurt içi hafta sonu kaçamağı için kısa plan yazar.
 
 # Yurt içi plan
 
-1. En fazla 6 satır yaz, samimi bir dil kullan.
+1. En fazla 10 kısa satır yaz, samimi bir dil kullan.
 2. İlk satırda şehir, tarihler ve uçuş linki olsun.
 3. Kulüp desteğini ve cebinden çıkan tutarı verilen hesaptan aynen aktar.
-4. Desteği almak için yapılacakları sayfa numarasıyla yaz.
+4. Desteği almak için gereken adımları kitapçıktan tek tek yaz, her birine sayfa numarası ekle.
 5. Son satırda kimlik kartını hatırlat.
 ```
 
@@ -290,7 +290,7 @@ def plan_yaz(state: Seyahat):
         {"role": "system", "content": "Kulüp üyesine Türkçe plan yaz. Yalnızca verilen bilgileri kullan.\n\n" + skill},
         {"role": "user", "content": (
             f"Uçuş: {state['ucus']}\nGidiş: {state['gidis']}, dönüş: {state['donus']}\n"
-            f"Hesap: {state['hesap']}\nKoşullar: {state['kosullar']}"
+            f"Hesap: {state['hesap']}\n\nKitapçık:\n{state['kaynak']}"
         )},
     ])
     return {"plan": cevap.text}
@@ -370,7 +370,7 @@ from langgraph.types import RetryPolicy
 graf = StateGraph(Seyahat)
 
 graf.add_node("istegi_anla", istegi_anla)
-graf.add_node("ucus_ara", ucus_ara, retry_policy=RetryPolicy(max_attempts=3, retry_on=Exception))
+graf.add_node("ucus_ara", ucus_ara, retry_policy=RetryPolicy(max_attempts=3, initial_interval=2, retry_on=Exception))
 graf.add_node("destek_bul", destek_bul)
 graf.add_node("onay_al", onay_al)
 graf.add_node("plan_yaz", plan_yaz)

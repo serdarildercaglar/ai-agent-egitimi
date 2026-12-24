@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkıştan Önce: Ajan Terimleri</title>
+<style>
+:root{--zemin:#e8ebee;--kart:#fff;--murekkep:#15181b;--soluk:#59626b;--cizgi:#aab3bb;--sari:#ffc800;--mavi:#1d4c9f;--kirmizi:#b3261e;--yesil:#1c6b3c}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--zemin);color:var(--murekkep);font-family:Bahnschrift,"DIN Alternate","Avenir Next","Segoe UI",Roboto,"Noto Sans",sans-serif;display:grid;grid-template-rows:1fr auto;overflow:hidden}
+main{display:grid;grid-template-columns:minmax(280px,30%) 1fr;gap:3vw;padding:4vh 4vw 1vh;min-height:0}
+.metin{display:flex;flex-direction:column;justify-content:center;gap:2.2vh;min-width:0}
+h1{margin:0;align-self:flex-start;background:var(--sari);padding:.25em .5em .2em;font-size:clamp(1.7rem,3.1vw,3.4rem);line-height:1.08;font-weight:700;border-radius:.12em;text-wrap:balance}
+.tanim{margin:0;font-size:clamp(1.15rem,1.75vw,1.95rem);line-height:1.38}
+.yer{margin:0;font-size:clamp(.95rem,1.15vw,1.25rem);line-height:1.5;color:var(--soluk);border-top:2px solid var(--cizgi);padding-top:1.6vh}
+code{font-family:Consolas,Menlo,"DejaVu Sans Mono",monospace;font-size:.92em;color:var(--murekkep)}
+.sahne{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+.sahne svg{width:100%;height:100%;max-height:74vh}
+svg text{font-family:inherit;fill:var(--murekkep);font-size:19px}
+svg .kalin{font-weight:700;font-size:21px} svg .kucuk{font-size:16px;fill:var(--soluk)} svg .buyuk{font-size:30px;font-weight:700}
+svg .kod{font-family:Consolas,Menlo,"DejaVu Sans Mono",monospace;font-size:17px}
+svg .mavi{fill:var(--mavi)} svg .kirmizi{fill:var(--kirmizi)} svg .yesil{fill:var(--yesil)} svg .ak{fill:#fff}
+.kutu{fill:var(--kart);stroke:var(--murekkep);stroke-width:2.5}
+.koyu{fill:var(--murekkep)} .sari{fill:var(--sari)} .silik{fill:none;stroke:var(--cizgi);stroke-width:2;stroke-dasharray:7 6}
+.ok{stroke:var(--murekkep);stroke-width:2.5;fill:none}
+[data-s]{opacity:0;transition:opacity .55s ease}
+[data-s].on{opacity:1}
+.paket{transition:transform 1s cubic-bezier(.6,.05,.25,1),opacity .4s;opacity:0}
+.paket.on{opacity:1}
+.paket rect{fill:var(--mavi)} .paket text{fill:#fff;font-weight:700;font-size:17px}
+.bar{transform:scaleX(0);transform-box:fill-box;transform-origin:left;transition:transform .9s ease}
+.on .bar{transform:scaleX(1)}
+.tara{transition:transform 2.2s linear}
+.kapak{grid-column:1/-1;background:var(--murekkep);color:#fff;margin:-4vh -4vw -1vh;padding:4vh 6vw;display:flex;flex-direction:column;justify-content:center;gap:3.5vh}
+.kapak h1{color:var(--murekkep);font-size:clamp(2.2rem,5vw,5.4rem)}
+.kapak p{margin:0;font-size:clamp(1.1rem,1.7vw,1.9rem);max-width:46ch;line-height:1.4}
+.pano{display:grid;gap:1.1vh}
+.satir{display:flex;gap:.22vw}
+.harf{width:min(3.7vw,6.6vh);height:min(4.2vw,7vh);display:grid;place-items:center;background:#2a2f34;color:var(--sari);font-size:min(2.9vw,5.2vh);font-weight:700;border-radius:.2vw;background-image:linear-gradient(transparent 49%,#15181b 49%,#15181b 51%,transparent 51%)}
+.harf.don{animation:don .16s linear}
+@keyframes don{from{transform:rotateX(80deg)}to{transform:none}}
+table{border-collapse:collapse;width:100%;font-size:clamp(.95rem,1.35vw,1.5rem);background:var(--kart)}
+td,th{text-align:left;padding:.95vh .9vw;border-bottom:1px solid var(--cizgi)} th{background:var(--murekkep);color:#fff}
+footer{display:grid;grid-template-columns:auto 1fr auto;gap:2vw;align-items:center;padding:1.4vh 4vw;background:var(--murekkep);color:#fff;min-height:9vh}
+#not{font-size:clamp(1.05rem,1.5vw,1.65rem);line-height:1.3;min-height:2.6em;display:flex;align-items:center}
+#sayi{font-variant-numeric:tabular-nums;color:#c8ced3;font-size:1.05rem;white-space:nowrap}
+button{font:inherit;font-size:1.05rem;font-weight:700;color:var(--murekkep);background:var(--sari);border:0;border-radius:.3em;padding:.55em 1em;cursor:pointer}
+button.ikinci{background:#3a4148;color:#fff}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+nav{display:flex;gap:.6em}
+@media (max-width:860px){body{overflow:auto;height:auto;min-height:100%}main{grid-template-columns:1fr;padding:20px}.kapak{margin:-20px;padding:48px 20px}.sahne svg{max-height:none;height:auto}.harf{width:5vw;height:7vw;font-size:4vw}footer{grid-template-columns:1fr;position:sticky;bottom:0;padding:12px 20px}}
+@media (prefers-reduced-motion:reduce){*,.paket,.bar,.tara,[data-s]{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main id="slayt"></main>
+<footer>
+  <span id="sayi"></span>
+  <div id="not" aria-live="polite"></div>
+  <nav><button class="ikinci" id="bas" title="R">Baştan oynat</button><button class="ikinci" id="geri" title="Sol ok">Geri</button><button id="ileri" title="Sağ ok veya boşluk">İleri</button></nav>
+</footer>
+<script>
+// Yardımcılar: s = öğenin göründüğü adım, e = kaybolduğu adım (isteğe bağlı)
+const G=(s,ic,e="")=>`<g data-s="${s}" data-e="${e}">${ic}</g>`;
+const T=(x,y,t,c="",a="middle")=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${t}</text>`;
+const K=(x,y,w,h,t,alt="",c="")=>`<rect class="kutu ${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>`+T(x+w/2,y+h/2+(alt?-3:7),t,"kalin"+(c=="koyu"?" ak":""))+(alt?`<text x="${x+w/2}" y="${y+h/2+21}" text-anchor="middle" class="kucuk"${c=="koyu"?' style="fill:#dde2e6"':""}>${alt}</text>`:"");
+const O=(d)=>`<path class="ok" d="${d}" marker-end="url(#uc)"/>`;
+const SVG=(ic)=>`<svg viewBox="0 0 800 540" role="img" aria-label="Animasyonlu şema; açıklaması alttaki satırda"><defs><marker id="uc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#15181b"/></marker></defs>${ic}<g class="paket"><rect rx="6" height="36" y="-18"/><text text-anchor="middle" y="6"></text></g></svg>`;
+
+const S=[
+{kapak:1,not:["İlerlemek için sağ ok veya boşluk, dönmek için sol ok, tam ekran için F."]},
+
+{ad:"LLM",tanim:"Büyük dil modeli. Milyarlarca cümleden öğrendiği kalıplarla metnin devamını tahmin eder.",yer:"Notebook'ta: <code>init_chat_model(...)</code>",
+ cizim:T(400,70,"“Hafta sonu bavulumu hazırladım, yarın …”","kalin")+
+ G(1,[["yola",.62],["erken",.21],["İzmir'e",.11],["evde",.03]].map(([k,o],i)=>T(210,140+i*48,k,"","end")+`<rect class="sari bar" x="230" y="${120+i*48}" width="${o*600}" height="28"/>`+T(245+o*600,141+i*48,"%"+Math.round(o*100),"kucuk","start")).join(""))+
+ G(2,`<line x1="60" x2="740" y1="335" y2="335" stroke="#aab3bb" stroke-width="2"/>`+T(400,375,"“Poyraz Gezi Kulübü İzmir'e kaç TL destek veriyor?”","kalin"))+
+ G(3,T(400,418,"Kulübün kuralını okumadı. Bilmediğini söyler ya da uydurur.","kirmizi"))+
+ G(4,T(400,452,"Bugünkü uçuş fiyatını göremez.","kirmizi")+T(400,486,"Kendi başına bir iş yapamaz.","kirmizi")+T(400,520,"Sizin nasıl bir plan istediğinizi bilmez.","kirmizi")),
+ not:["Model bir cümlenin devamını nasıl getirir?","Olası kelimeleri puanlar ve birini seçer. Yüzdeler örnektir.","Peki hiç okumadığı bir şeyi sorarsak?","Cümle yine düzgün çıkar, ama doğru olduğu anlamına gelmez.","Bugünkü bütün konular bu dört eksiği kapatmak için."]},
+
+{ad:"Tool Calling",tanim:"Model bir işin yapılmasını <b>ister</b>. İşi <b>programımız</b> yapar.",yer:"Notebook'ta: <code>@tool</code> ve <code>cebinden_cikan</code>",
+ cizim:K(60,80,210,110,"Model","karar verir","koyu")+K(530,80,210,110,"Programımız","çalıştırır")+K(530,350,210,110,"cebinden_cikan","hesap fonksiyonu")+
+ O("M280 120H520")+O("M600 200V340")+O("M670 340V200")+O("M520 160H280")+
+ G(1,T(165,240,"Bilet 5000, destek 1300,","kucuk")+T(165,262,"uçuşa 3 gün var","kucuk"))+
+ G(3,T(495,395,"Geç alınan bilette","kucuk","end")+T(495,417,"destek yarıya iner","kucuk","end"))+
+ G(5,T(165,340,"“Cebinizden","kalin")+T(165,368,"4350 TL çıkar.”","kalin")),
+ paket:{1:[165,50,"Soru"],2:[400,120,"İstek: hesapla"],3:[635,300,"5000, 1300, 3"],4:[400,160,"Sonuç: 4350"],5:[165,50,"Cevap"]},
+ not:["Üç rol var: isteyen model, çalıştıran program, işi yapan fonksiyon.","Soru modele gelir.","Model hesap yapmaz. Hangi aracı, hangi değerlerle istediğini yazar.","Fonksiyonu programımız çalıştırır. Kulübün kuralı da kodun içinde.","Sonuç modele geri döner.","Model sonucu cümleye çevirir. Araya onay koymak isterseniz yeri programdır."]},
+
+{ad:"Ajan",tanim:"Hedefe ulaşana kadar araç isteyen, sonuca bakan ve yeniden karar veren model.",yer:"Notebook'ta: <code>create_agent(...)</code>",
+ cizim:K(290,60,220,100,"Model","sırada ne var?","koyu")+K(60,330,200,90,"Uçuş ara")+K(300,330,200,90,"Kitapçığa bak")+K(540,330,200,90,"Hesapla")+
+ O("M330 170 190 320")+O("M400 170V320")+O("M470 170 610 320")+
+ G(1,T(160,455,"İzmir: 4757 TL","mavi"))+G(3,T(400,455,"Destek: 1300 TL","mavi"))+G(5,T(640,455,"Cebinizden: 3457 TL","mavi"))+
+ G(6,T(400,515,"“İzmir'i öneririm, cebinizden 3457 TL çıkar.”","kalin")),
+ paket:{0:[400,30,"Roma mı İzmir mi?"],1:[160,300,"1. araç"],2:[400,185,"yeterli mi?"],3:[400,300,"2. araç"],4:[400,185,"yeterli mi?"],5:[640,300,"3. araç"],6:[400,30,"Cevap hazır"]},
+ not:["Bu kez tek araç yetmez.","Model önce uçuş aramayı ister.","Sonuç geri gelir. Yeterli mi? Hayır, destek tutarı eksik.","Kitapçığa bakar.","Yeterli mi? Hesap eksik.","Hesabı ister.","Bilgi yeterli, döngü biter. Adımların sırasını model seçti. Tutarlar örnektir."]},
+
+{ad:"RAG",tanim:"Soruyla ilgili bölümü kendi belgenizden bulup modele vermek. Kapalı kitap sınavını açık kitaba çevirir.",yer:"Notebook'ta: <code>similarity_search</code> ve <code>kitapcik_ara</code>",
+ cizim:K(30,60,130,170,"PDF","kitapçık")+O("M168 145H232")+
+ G(1,[0,1,2,3].map(i=>`<rect class="kutu" x="245" y="${50+i*50}" width="170" height="40" rx="5"/>`+T(330,76+i*50,["Üyelik","Uçuş desteği","Bagaj","İptal"][i])).join(""))+
+ G(2,O("M425 145H505")+K(515,60,250,170,"Vektör deposu","parçalar burada aranır"))+
+ G(3,K(30,380,250,80,"Soru","İzmir desteği ne kadar?"))+
+ G(4,`<rect x="245" y="100" width="170" height="40" rx="5" fill="none" stroke="#ffc800" stroke-width="7"/>`)+
+ G(5,K(515,370,250,100,"Model","yalnızca bulunanı okur","koyu"))+G(6,T(400,515,"“İzmir desteği 1.300 TL (Sayfa 3)”","kalin")),
+ paket:{3:[155,350,"Soru"],4:[640,200,"en yakın parça?"],5:[640,335,"Soru + parça"],6:[640,345,"Kaynaklı cevap"]},
+ not:["Elimizde modelin hiç görmediği bir kitapçık var.","Belgeyi küçük parçalara böleriz.","Parçaları aranabilir bir depoya koyarız. Bu hazırlık bir kez yapılır.","Soru gelir.","Depo soruya en yakın parçaları bulur.","Modele soruyu ve yalnızca bulunan parçaları veririz.","Cevap belgeye dayanır, sayfa numarası da kontrol etmeyi sağlar."]},
+
+{ad:"Embedding",tanim:"Metnin anlamını sayılarla ifade etmek. Anlamı yakın cümleler haritada da yakın durur.",yer:"Notebook'ta: <code>GoogleGenerativeAIEmbeddings</code>",
+ cizim:`<rect class="kutu" x="40" y="30" width="720" height="440" rx="8"/>`+
+ [[190,120,"Uçuş desteği tablosu"],[270,185,"Bilet kaç gün önce alınmalı"],[560,130,"Kordon Buluşması"],[610,200,"Trastevere Yürüyüşü"],[300,390,"Geç getirilen valiz kesintisi"]].map(([x,y,t])=>`<circle cx="${x}" cy="${y}" r="9" class="koyu"/>`+T(x,y-18,t)).join("")+
+ G(2,`<circle cx="300" cy="353" r="113" fill="#ffc800" fill-opacity=".28" stroke="#ffc800" stroke-width="4"/>`)+
+ G(3,T(400,510,"Ortak kelime az, anlam yakın.","kalin")),
+ paket:{1:[590,420,"“Bavulu geciktirirsem?”"],2:[300,310,"“Bavulu geciktirirsem?”"]},
+ not:["Her nokta bir parça. Benzer konular yan yana.","Yeni bir soru geliyor. Haritada nereye düşer?","Valiz kesintisinin yanına. Arama, en yakın komşuları getirir.","Kelime aramasından farkı bu. Gerçekte harita iki değil, binlerce boyutludur."]},
+
+{ad:"LLM ile OCR",tanim:"Görüntüdeki yazıyı metne çevirmek. Bilgisayar için taranmış sayfa metin değil, fotoğraftır.",yer:"Notebook'ta: <code>ocr(sayfa)</code>",
+ cizim:`<g transform="rotate(-1.5 200 260)"><rect x="50" y="50" width="310" height="410" fill="#f7f4e9" stroke="#15181b" stroke-width="2"/>`+T(205,95,"Uçuş desteği","kalin")+["İzmir      850 TL","Roma   2.400 TL","Atina    1.900 TL"].map((t,i)=>`<rect x="80" y="${125+i*50}" width="250" height="50" fill="none" stroke="#15181b"/>`+T(205,157+i*50,t)).join("")+`<text x="205" y="335" text-anchor="middle" class="mavi" style="font-family:Georgia,serif;font-style:italic;font-size:20px">Ocak ve şubatta</text><text x="205" y="362" text-anchor="middle" class="mavi" style="font-family:Georgia,serif;font-style:italic;font-size:20px">İzmir 1.300 TL</text></g>`+
+ `<g data-tara="1"><rect x="40" y="46" width="330" height="8" class="sari"/></g>`+O("M385 255H445")+
+ G(1,T(610,100,"Normal okuma: 0 karakter","kirmizi"))+
+ G(2,`<rect class="kutu" x="460" y="130" width="300" height="250" rx="8"/>`+["| İzmir | 850 TL |","| Roma  | 2.400 TL |","| Atina | 1.900 TL |"].map((t,i)=>T(480,175+i*36,t,"kod","start")).join(""))+
+ G(3,T(480,305,"Not: Ocak ve şubatta","kod mavi","start")+T(480,335,"İzmir 1.300 TL","kod mavi","start"))+
+ G(4,T(610,430,"850 mi, 1.300 mü?","kalin")+T(610,462,"Kritik sayıyı insan kontrol eder.","kirmizi")),
+ tara:2,
+ not:["Kitapçığın son sayfası taranmış.","Normal PDF okuması bu sayfadan hiçbir şey alamaz.","Görüntü okuyabilen model tabloyu tablo olarak yazar.","El yazısı notu da okur. Not kaçarsa cevap yanlış olur.","Dikkat: LLM okuyamadığı yerde inandırıcı ama yanlış bir sayı yazabilir."]},
+
+{ad:"MCP",tanim:"Model Context Protocol. Ajanları dış sistemlere bağlamanın ortak standardı.",yer:"Notebook'ta: <code>MCPAdapter(\"https://mcp.kiwi.com\")</code>",
+ cizim:K(40,210,190,110,"Ajanımız","","koyu")+
+ [["Uçuş arama",60],["Takvim",225],["Dosyalar",390]].map(([t,y])=>K(570,y,190,90,t)).join("")+
+ G(0,`<path d="M240 250C400 130 420 105 560 105M240 265H560M240 280C400 400 420 435 560 435" fill="none" stroke="#b3261e" stroke-width="2.5" stroke-dasharray="6 7"/>`+T(400,500,"Her sistem için ayrı bağlantı kodu","kirmizi"),1)+
+ G(1,`<rect class="sari" x="350" y="60" width="70" height="420" rx="8"/><text transform="translate(393 270) rotate(-90)" text-anchor="middle" class="buyuk">MCP</text>`+O("M240 265H342")+O("M428 105H560")+O("M428 270H560")+O("M428 435H560"))+
+ G(4,T(665,180,"feedback-to-devs: vermedik","kucuk")),
+ paket:{2:[495,187,"Hangi araçlar var?"],3:[640,170,"search-flight"],4:[135,190,"yalnızca search-flight"]},
+ not:["Standart yokken her sistem için ayrı bağlantı yazılır.","MCP ortak priz gibidir: sunan taraf bir kez hazırlar, herkes aynı şekilde bağlanır.","Bağlanınca sunucuya araçlarını sorarız.","Kiwi.com uçuş arama aracını sunuyor.","Ajana yalnızca gerekeni veririz. Güvenmediğiniz sunucuya bağlanmayın."]},
+
+{ad:"Skill",tanim:"İşin <b>sizin istediğiniz gibi</b> nasıl yapılacağını anlatan tarif. Kod değil, düz metin.",yer:"Notebook'ta: <code>SKILL.md</code> ve <code>skill_yukle</code>",
+ cizim:["hafta-sonu-plani","fatura-kontrolu","toplanti-ozeti","sikayet-cevabi"].map((t,i)=>`<rect class="kutu" x="40" y="${50+i*105}" width="250" height="80" rx="6"/>`+T(165,97+i*105,t,"kalin")).join("")+
+ G(1,T(165,500,"Ajan önce ad ve açıklamaları görür","kucuk"))+
+ G(2,`<rect x="40" y="50" width="250" height="80" rx="6" fill="none" stroke="#ffc800" stroke-width="7"/>`)+
+ G(3,O("M300 90H370")+`<rect class="kutu" x="380" y="40" width="385" height="330" rx="8"/>`+T(405,82,"Hafta sonu planı","kalin","start")+["1. Her şehir için uçuş ara","2. Desteği kitapçıkta bul","3. Tabloda karşılaştır","4. Tek şehir öner","5. Kaynak sayfayı yaz","6. Fiyatı araçtan al, uydurma"].map((t,i)=>T(405,128+i*40,t,"","start")).join(""))+
+ G(4,T(572,425,"Bu dosyayı kod bilmeyen de yazar.","kalin")),
+ paket:{2:[572,485,"Roma mı İzmir mi?"]},
+ not:["Bir rafta tarifler duruyor.","Hepsini baştan okumak pahalı ve dağıtıcıdır. Ajan baştaki talimatta (system prompt) yalnızca ad ve açıklamaları görür.","İş gelir. Hangi tarif uyuyor?","Yalnızca o tarif açılır. Bu yönteme kademeli açma denir.","İşi bilen kişi tarifi yazar, geliştirici koda dokunmaz."]},
+
+{ad:"Hangisi gerekir?",tanim:"Dört ihtiyaç, dört cevap. Önce siz söyleyin, sonra ilerleyin.",yer:"Birlikte de kullanılırlar: notebook'taki ajanda dördü birden var.",
+ cizim:[["Ajan, izin gününü hesaplasın","Tool"],["Cevabı izin yönetmeliğinden bulsun","RAG"],["Hazır bir takvim servisine bağlansın","MCP"],["Raporu hep bizim düzenimizle yazsın","Skill"]].map(([d,c],i)=>`<rect class="kutu" x="30" y="${35+i*122}" width="500" height="92" rx="8"/>`+T(55,88+i*122,d,"","start")+`<rect class="silik" x="560" y="${35+i*122}" width="205" height="92" rx="8"/>`+G(i+1,`<rect class="sari" x="560" y="${35+i*122}" width="205" height="92" rx="8"/>`+T(662,91+i*122,c,"buyuk"))).join(""),
+ not:["Bu iş için hangisi gerekir?","Bir işlem yaptırıyoruz: tool.","Bilgi kendi belgemizde: RAG.","Aracı başkası sunuyor: MCP.","Ajan yapabiliyor, ama bizim istediğimiz gibi yapsın: skill."]},
+
+{ad:"State, node, edge",tanim:"LangGraph'ın üç parçası: paylaşılan not kâğıdı, iş yapan adım ve sıradaki adımı gösteren ok.",yer:"Notebook'ta: <code>StateGraph(Seyahat)</code>",
+ cizim:K(40,60,200,90,"istegi_anla")+K(300,60,200,90,"ucus_ara")+K(560,60,200,90,"plan_yaz")+O("M246 105H292")+O("M506 105H552")+
+ T(140,185,"node","kucuk")+T(270,45,"edge","kucuk")+
+ `<rect x="180" y="260" width="440" height="230" fill="#fff6cf" stroke="#15181b" stroke-width="2.5"/>`+T(205,298,"State","kalin","start")+
+ G(1,T(205,340,"butce: 7000","kod","start"))+G(1,T(205,372,"adaylar: Rome, Izmir","kod","start"))+G(2,T(205,404,"ucus: Izmir, 4757 TL","kod","start"))+G(3,T(205,436,"plan: “Cuma 18.55…”","kod","start")),
+ paket:{0:[140,30,"Başla"],1:[140,215,"formu doldurdu"],2:[400,215,"uçuşu ekledi"],3:[660,215,"planı ekledi"]},
+ not:["Her kutu bir node, her ok bir edge. Alttaki kâğıt state.","İlk node cümleyi anlar ve kâğıda yazar.","İkinci node kâğıdı okur, yalnızca kendi bilgisini ekler.","Son node her şeyi kâğıtta hazır bulur."]},
+
+{ad:"Yapılandırılmış çıktı",tanim:"Modelden serbest metin yerine, alanları belli bir <b>form</b> doldurmasını istemek.",yer:"Notebook'ta: <code>with_structured_output(Istek)</code>",
+ cizim:`<rect class="kutu" x="60" y="40" width="680" height="100" rx="8"/>`+T(400,82,"“İstanbul'dan Roma ya da İzmir'e gitmek")+T(400,112,"istiyorum. Bütçem 7000 TL.”")+
+ O("M400 150V215")+`<rect class="kutu" x="140" y="230" width="520" height="230" rx="8"/>`+
+ ["nereden","adaylar","butce"].map((t,i)=>T(170,285+i*64,t,"kod","start")+`<line x1="300" x2="630" y1="${294+i*64}" y2="${294+i*64}" stroke="#aab3bb" stroke-width="2"/>`).join("")+
+ G(1,T(310,284,"Istanbul","kalin mavi","start"))+G(2,T(310,348,"Rome, Izmir","kalin mavi","start"))+G(3,T(310,412,"7000","kalin mavi","start"))+
+ G(4,T(400,510,"Artık 7000 bir cümle parçası değil, karşılaştırılabilir bir sayı.","kalin")),
+ not:["Kullanıcı serbest konuşur, program net alan ister.","Kalkış şehri.","Gidilebilecek şehirler, istenen sırayla.","Bütçe.","Kesin kural yazabilmek için önce kesin veri gerekir."]},
+
+{ad:"Koşullu edge",tanim:"Sıradaki adımı bir kurala göre seçen ok. Kural modelde değil, kodda.",yer:"Notebook'ta: <code>butce_kontrol</code>",
+ cizim:K(40,210,190,100,"ucus_ara")+`<path class="sari" d="M400 165 500 260 400 355 300 260z" stroke="#15181b" stroke-width="2.5"/>`+T(400,255,"fiyat ≤","kalin")+T(400,281,"7000?","kalin")+
+ O("M236 260H294")+O("M505 260H565")+K(575,210,190,100,"destek_bul")+T(535,245,"evet","yesil")+
+ O("M400 360V450H135V318")+T(270,440,"hayır, sıradaki şehir","kirmizi"),
+ paket:{0:[135,180,"Roma"],1:[400,140,"Roma: 16608 TL"],2:[270,485,"Roma elendi"],3:[400,140,"İzmir: 4757 TL"],4:[670,180,"İzmir geçti"]},
+ not:["İlk aday Roma.","Fiyat kapıya gelir.","Bütçeyi aşıyor. Ok geri döner, sıradaki şehre bakılır.","İzmir kapıda.","Geçti. Bir prompt cümlesi unutulabilir, bu karşılaştırma unutulmaz. Fiyatlar örnektir."]},
+
+{ad:"İnsan onayı ve hafıza",tanim:"Akış durur, durumunu kaydeder, insanın cevabıyla kaldığı yerden sürer.",yer:"Notebook'ta: <code>interrupt</code>, <code>checkpointer</code>, <code>thread_id</code>",
+ cizim:K(30,90,190,90,"destek_bul")+K(305,90,190,90,"onay_al","","")+K(580,90,190,90,"plan_yaz")+O("M226 135H297")+O("M501 135H572")+
+ G(1,`<rect x="516" y="70" width="12" height="130" rx="4" fill="#b3261e"/>`,4)+
+ G(2,`<rect class="kutu" x="60" y="310" width="310" height="150" rx="8"/>`+T(215,345,"Kayıt (checkpointer)","kalin")+T(215,382,"thread_id: deneme-1","kod")+T(215,414,"İzmir, 4757 TL","kod")+T(215,440,"onay bekliyor","kod"))+
+ G(3,`<circle cx="600" cy="345" r="30" class="koyu"/><path class="koyu" d="M540 455c0-85 120-85 120 0z"/>`),
+ paket:{0:[125,60,"4757 TL"],1:[400,60,"Onaylıyor musunuz?"],2:[215,285,"kaydedildi"],3:[600,285,"Evet"],4:[675,60,"devam"]},
+ not:["Uçuş ve destek bulundu.","interrupt akışı durdurur ve soruyu dışarı verir.","Checkpointer durumu kaydeder. thread_id, hangi konuşma olduğunu söyler.","İnsan bir dakika sonra da cevap verebilir, ertesi gün de.","Aynı thread_id ile kaldığı yerden devam eder. Onay olmadan plan yazılmaz."]},
+
+{ad:"Ajan mı, graf mı?",tanim:"İkisi rakip değil. Basit olanla başlayın, kesin kural gerektiğinde grafa geçin.",yer:"1. ders: <code>create_agent</code><br>2. ders: <code>StateGraph</code>",
+ cizim:T(200,50,"Hazır ajan","buyuk")+T(600,50,"Graf","buyuk")+`<line x1="400" x2="400" y1="25" y2="515" stroke="#aab3bb" stroke-width="2"/>`+
+ K(125,90,150,70,"Model","","koyu")+[["A",60],["B",170],["C",280]].map(([t,x])=>K(x,235,70,60,t)+O(`M200 166 ${x+35} 228`)).join("")+
+ [0,1,2].map(i=>K(500,85+i*80,200,52,["Ara","Kural","Onay"][i])+(i<2?O(`M600 ${140+i*80}V${161+i*80}`):"")).join("")+
+ G(1,T(200,350,"Yolu model seçer","kalin")+T(600,350,"Yolu siz çizersiniz","kalin"))+
+ G(2,T(200,400,"Açık uçlu sorular, asistanlar")+T(600,400,"Sırası ve onayı belli süreçler"))+
+ G(3,T(200,450,"“Bana bir şehir öner”","mavi")+T(600,450,"“Bütçeyi aşma, onaysız ilerleme”","mavi")),
+ not:["Aynı dört parça, iki farklı kurgu.","Fark, sıradaki adıma kimin karar verdiğinde.","Biri esneklik, diğeri öngörülebilirlik kazandırır.","Kendi işinizi düşünün: hangisine benziyor?"]},
+
+{ad:"Terimler",tanim:"Notebook'larda bunları göreceksiniz. Şimdi koda geçebiliriz.",yer:"1. ders: LangChain<br>2. ders: LangGraph",
+ html:`<table><tr><th>Terim</th><th>Tek cümleyle</th></tr>${[["LLM","Metnin devamını tahmin eden model"],["Prompt / system prompt","Modele verilen talimat"],["Tool calling","Model ister, program çalıştırır"],["Ajan","Araçlarla hedefe kadar dönen model"],["RAG","Kendi belgenizden bulup modele vermek"],["Embedding / vektör deposu","Anlamın sayıları / onların arandığı yer"],["OCR","Görüntüdeki yazıyı metne çevirmek"],["MCP","Dış sistemlere bağlanma standardı"],["Skill","İşin tarifi"],["State / node / edge","Not kâğıdı / adım / ok"],["interrupt","İnsan cevabı için durmak"],["Checkpointer","Kaldığı yeri kaydetmek"]].map(([a,b])=>`<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join("")}</table>`,
+ not:["Takıldığınız terim var mı? Varsa o slayta dönelim."]}
+];
+
+const $=id=>document.getElementById(id), ana=$("slayt");
+let i=0,k=0,pano=0;
+const azHareket=matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+function kapak(){
+  ana.innerHTML=`<section class="kapak"><h1>Kalkıştan önce: ajan terimleri</h1><div class="pano" aria-hidden="true">${["TOOL CALLING","RAG","MCP","SKILL","LANGGRAPH"].map(t=>`<div class="satir">${[...t.padEnd(14)].map(h=>`<span class="harf" data-h="${h}">${azHareket?h:""}</span>`).join("")}</div>`).join("")}</div><p>LangChain ve LangGraph notebook'larını açmadan önce, terimleri bir hafta sonu seyahati üzerinden görelim.</p></section>`;
+  if(azHareket)return;
+  const abc="ABCDEFGHIKLMNOPRSTUVYZ",h=[...ana.querySelectorAll(".harf")];let n=0;
+  pano=setInterval(()=>{n++;h.forEach((e,j)=>{const son=6+j%14+Math.floor(j/14)*3;if(n>son)return;e.textContent=n==son||e.dataset.h==" "?e.dataset.h:abc[Math.random()*abc.length|0];e.classList.remove("don");void e.offsetWidth;e.classList.add("don")});if(n>40)clearInterval(pano)},70);
+}
+function kur(){
+  clearInterval(pano);const s=S[i];
+  if(s.kapak)kapak();
+  else ana.innerHTML=`<section class="metin"><h1>${s.ad}</h1><p class="tanim">${s.tanim}</p><p class="yer">${s.yer}</p></section><section class="sahne">${s.html||SVG(s.cizim)}</section>`;
+  void ana.offsetWidth;adim();
+}
+function adim(){
+  const s=S[i];
+  ana.querySelectorAll("[data-s]").forEach(e=>e.classList.toggle("on",+e.dataset.s<=k&&(e.dataset.e===""||k<+e.dataset.e)));
+  const p=ana.querySelector(".paket");
+  if(p){
+    const an=Object.keys(s.paket||{}).map(Number).filter(n=>n<=k).pop();
+    p.classList.toggle("on",an!==undefined);
+    if(an!==undefined){const [x,y,t]=s.paket[an],m=p.querySelector("text"),r=p.querySelector("rect");m.textContent=t;const w=m.getComputedTextLength()+28;r.setAttribute("width",w);r.setAttribute("x",-w/2);p.style.transform=`translate(${Math.min(Math.max(x,w/2+4),796-w/2)}px,${y}px)`}
+  }
+  const t=ana.querySelector("[data-tara]");
+  if(t){t.classList.add("tara");t.style.transform=k>=s.tara?"translateY(405px)":"none"}
+  $("not").textContent=s.not[k];$("sayi").textContent=`${i+1} / ${S.length}`;
+  $("geri").disabled=!i&&!k;$("ileri").disabled=i==S.length-1&&k==s.not.length-1;
+  history.replaceState(null,"","#"+(i+1));
+}
+function ileri(){if(k<S[i].not.length-1){k++;adim()}else if(i<S.length-1){i++;k=0;kur()}}
+function geri(){if(k){k--;adim()}else if(i){i--;k=S[i].not.length-1;kur()}}
+function bas(){k=0;kur()}
+$("ileri").onclick=ileri;$("geri").onclick=geri;$("bas").onclick=bas;
+addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.target.tagName=="BUTTON"&&(e.key==" "||e.key=="Enter"))return;
+  if(["ArrowRight","PageDown"," "].includes(e.key)){e.preventDefault();ileri()}
+  else if(["ArrowLeft","PageUp"].includes(e.key)){e.preventDefault();geri()}
+  else if(e.key=="r"||e.key=="R")bas();
+  else if(e.key=="f"||e.key=="F")document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+});
+i=Math.min(Math.max((parseInt(location.hash.slice(1))||1)-1,0),S.length-1);kur();
+</script>
+</body>
+</html>

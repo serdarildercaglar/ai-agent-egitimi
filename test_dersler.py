@@ -2,11 +2,12 @@
 
 import ast
 import asyncio
+import contextlib
 import inspect
+import io
 import json
 import os
 import shutil
-import sys
 import tempfile
 from datetime import date, timedelta
 from pathlib import Path
@@ -37,6 +38,9 @@ class SahteModel(BaseChatModel):
 
     def with_structured_output(self, sema, **_):
         def doldur(istek):
+            if "tutar" in sema.model_fields:
+                assert "1.300 TL" in OCR_METNI and "[Sayfa " in istek
+                return sema(tutar=1300, kosullar=["Bilet en az 6 gün önce alınmalı (Sayfa 1)"])
             butce = 100 if "100 TL" in istek else 7000
             return sema(nereden="Istanbul", adaylar=["Rome", "Izmir"], butce=butce)
 
@@ -46,11 +50,13 @@ class SahteModel(BaseChatModel):
         icerik = messages[-1].content
         if isinstance(icerik, list) and any(p.get("type") == "image" for p in icerik):
             mesaj = AIMessage(OCR_METNI)
-        elif self.araclar and "Merhaba" not in str(messages[1].content):
-            adimlar = [
+        elif self.araclar and "Merhaba" not in str(messages[-1].content):
+            hesap = {"bilet": 5000, "destek": 1300, "kalan_gun": 3}
+            adimlar = [("cebinden_cikan", hesap)] if self.araclar == ["cebinden_cikan"] else [
                 ("skill_yukle", {"ad": "hafta-sonu-plani"}),
                 ("search-flight", {"flyFrom": "Istanbul", "flyTo": "Izmir", "departureDate": UCUS_GUNU}),
                 ("kitapcik_ara", {"soru": "İzmir uçuş desteği"}),
+                ("cebinden_cikan", hesap),
             ]
             yapilan = sum(m.type == "tool" for m in messages)
             if yapilan < len(adimlar):
@@ -88,23 +94,37 @@ class SahteUcus:
 
     async def ainvoke(self, istek):
         fiyat = self.fiyatlar[istek["flyTo"]]
-        ucuslar = [] if fiyat is None else [{"price": fiyat, "bookingUrl": "https://ornek"}]
-        return [{"type": "text", "text": json.dumps({"itineraries": ucuslar})}]
+        segment = {"fromCountry": "Turkey", "toCountry": "Turkey" if istek["flyTo"] == "Izmir" else "Italy"}
+        ucus = {"price": fiyat, "bookingUrl": "https://ornek", "outbound": {"segments": [segment]}}
+        ucuslar = [] if fiyat is None else [ucus]
+        return [{"type": "text", "text": json.dumps({"itineraries": ucuslar, "error": None})}]
+
+
+class BozukUcus(SahteUcus):
+    """İlk iki çağrıda MCP'nin yaptığı gibi hatayı metin olarak döndürür."""
+
+    cagri = 0
+
+    async def ainvoke(self, istek):
+        self.cagri += 1
+        if self.cagri < 3:
+            return [{"type": "text", "text": "Error calling tool 'search-flight': geçici hata"}]
+        return await super().ainvoke(istek)
 
 
 async def graf_kurallari(ortam: dict):
     from langgraph.types import Command
 
-    async def basla(fiyatlar):
-        ortam["ucus_araci"] = SahteUcus(fiyatlar)
-        config = {"configurable": {"thread_id": str(fiyatlar)}}
+    async def basla(fiyatlar, arac=SahteUcus):
+        ortam["ucus_araci"] = arac(fiyatlar)
+        config = {"configurable": {"thread_id": f"{arac.__name__}{fiyatlar}"}}
         girdi = {"istek": "Roma ya da İzmir, 7000 TL", "gidis": ortam["gidis"], "donus": ortam["donus"]}
         return config, await ortam["app"].ainvoke(girdi, config)
 
     # Bütçeye eşit fiyat geçer, bir lira fazlası elenir ve sıradaki şehre bakılır.
     config, sonuc = await basla({"Rome": 7001, "Izmir": 7000})
     assert "Izmir" in sonuc["__interrupt__"][0].value and "plan" not in sonuc
-    assert (await ortam["app"].ainvoke(Command(resume="evet"), config))["plan"] == "sahte cevap"
+    assert (await ortam["app"].ainvoke(Command(resume=" Evet "), config))["plan"] == "sahte cevap"
 
     # "hayır" sıradaki şehre döner; şehir bitince vazgeçer.
     config, sonuc = await basla({"Rome": 1000, "Izmir": 2000})
@@ -118,13 +138,33 @@ async def graf_kurallari(ortam: dict):
     _, sonuc = await basla({"Rome": None, "Izmir": None})
     assert "__interrupt__" not in sonuc and "uçuş yok" in sonuc["plan"]
 
+    # Geçici hata iki kez gelirse üçüncü denemede devam eder.
+    _, sonuc = await basla({"Rome": 1000, "Izmir": None}, BozukUcus)
+    assert ortam["ucus_araci"].cagri == 3 and "Rome" in sonuc["__interrupt__"][0].value
+
+    # Tarif ülkeye göre seçilir.
+    for yurt_ici, ad in ((True, "yurt-ici-plan"), (False, "yurt-disi-plan")):
+        cikti = io.StringIO()
+        with contextlib.redirect_stdout(cikti):
+            ortam["plan_yaz"]({**sonuc, "ucus": {**sonuc["ucus"], "yurt_ici": yurt_ici}, "kosullar": []})
+        assert ad in cikti.getvalue()
+
+
+async def yedek_arac(ortam: dict):
+    """Kiwi.com çalışmazsa verilen kod, uçuş adımıyla uyumlu olmalı."""
+    hucreler = json.loads((KOK / f"{DERSLER[1]}.ipynb").read_text(encoding="utf-8"))["cells"]
+    metin = next("".join(h["source"]) for h in hucreler if "Kiwi.com yanıt vermezse" in "".join(h["source"]))
+    exec(metin.split("```python\n")[1].split("```")[0], ortam)
+    durum = {"nereden": "Istanbul", "adaylar": ["Rome"], "gidis": ortam["gidis"], "donus": ortam["donus"]}
+    assert (await ortam["ucus_ara"](durum))["ucus"]["yurt_ici"] is False
+
 
 def notlar_guncel_mi():
     """Ders notundaki her Python bloğu notebook'ta aynen bulunmalı."""
     for ad in DERSLER:
         hucreler = ["".join(h["source"]) for h in json.loads((KOK / f"{ad}.ipynb").read_text(encoding="utf-8"))["cells"]]
         for blok in (KOK / f"{ad}.md").read_text(encoding="utf-8").split("```python\n")[1:]:
-            assert blok.split("\n```")[0] in hucreler, f"{ad}.md notebook'tan farklı:\n{blok[:200]}"
+            assert any(blok.split("\n```")[0] in h for h in hucreler), f"{ad}.md notebook'tan farklı:\n{blok[:200]}"
 
 
 async def main():
@@ -137,14 +177,15 @@ async def main():
 
     notlar_guncel_mi()
     with tempfile.TemporaryDirectory() as klasor:
-        for dosya in ("kitapcik.pdf", "kitapcik.py"):
+        for dosya in ("kitapcik.pdf", "kitapcik_sayfa3.md"):
             shutil.copy(KOK / dosya, klasor)
         os.chdir(klasor)
-        sys.path.insert(0, klasor)
         try:
             ders1 = await notebook_calistir(DERSLER[0])
             assert ders1["metinler"][2] == OCR_METNI and "Pusula" in ders1["metinler"][0]
-            await graf_kurallari(await notebook_calistir(DERSLER[1]))
+            ders2 = await notebook_calistir(DERSLER[1])
+            await graf_kurallari(ders2)
+            await yedek_arac(ders2)
         finally:
             os.chdir(KOK)
     print("\nTAMAM: iki ders de çalışıyor.")

@@ -1,4 +1,4 @@
-# Ajan Yolda 🧳
+# AI Agent Eğitimi: LangChain ve LangGraph
 
 LangChain ve LangGraph'ı tek bir günlük hayat örneğiyle öğreten Türkçe uygulamalı eğitim: hafta sonu kaçamağı planlayan bir ajan.
 
@@ -6,8 +6,8 @@ Temel Python bilgisi yeter.
 
 | Ders | Konular | Not | Uygulama |
 |---|---|---|---|
-| 1. LangChain | Ajan, RAG, LLM ile OCR, MCP, skill | [oku](01_langchain_ile_seyahat_ajani.md) | [Colab'da aç](https://colab.research.google.com/github/serdarildercaglar/ajan-yolda/blob/main/01_langchain_ile_seyahat_ajani.ipynb) |
-| 2. LangGraph | State, node, edge, döngü, insan onayı, hafıza | [oku](02_langgraph_ile_seyahat_ajani.md) | [Colab'da aç](https://colab.research.google.com/github/serdarildercaglar/ajan-yolda/blob/main/02_langgraph_ile_seyahat_ajani.ipynb) |
+| 1. LangChain | Ajan, RAG, LLM ile OCR, MCP, skill | [oku](01_langchain_ile_seyahat_ajani.md) | [Colab'da aç](https://colab.research.google.com/github/serdarildercaglar/ai-agent-egitimi/blob/main/01_langchain_ile_seyahat_ajani.ipynb) |
+| 2. LangGraph | State, node, edge, döngü, insan onayı, hafıza | [oku](02_langgraph_ile_seyahat_ajani.md) | [Colab'da aç](https://colab.research.google.com/github/serdarildercaglar/ai-agent-egitimi/blob/main/02_langgraph_ile_seyahat_ajani.ipynb) |
 
 Her derste önce notu okuyun, sonra notebook'u çalıştırın.
 

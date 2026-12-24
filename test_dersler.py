@@ -1,4 +1,4 @@
-"""Notebook kodunu sahte modelle, uçuş aramasını gerçek MCP sunucusuyla çalıştırır."""
+"""Notebook kodunu sahte modellerle, uçuş aramasını gerçek MCP sunucusuyla çalıştırır."""
 
 import ast
 import asyncio
@@ -11,6 +11,7 @@ import shutil
 import tempfile
 from datetime import date, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 from langchain_core.embeddings import DeterministicFakeEmbedding
 from langchain_core.language_models import BaseChatModel
@@ -20,6 +21,7 @@ from langchain_core.runnables import RunnableLambda
 
 KOK = Path(__file__).parent
 DERSLER = ["01_langchain_ile_seyahat_ajani", "02_langgraph_ile_seyahat_ajani"]
+KARAR_DERSI = "03_system_one_ile_karar"
 UCUS_GUNU = f"{date.today() + timedelta(days=14):%d/%m/%Y}"
 OCR_METNI = "| İzmir | 850 TL |\nNot: Ocak ve şubatta İzmir desteği 1.300 TL"
 
@@ -41,6 +43,9 @@ class SahteModel(BaseChatModel):
             if "tutar" in sema.model_fields:
                 assert "1.300 TL" in OCR_METNI and "[Sayfa " in istek
                 return sema(tutar=1300, en_az_gece=2, sayfa=3)
+            if "ekip" in sema.model_fields:
+                ham = AIMessage("", usage_metadata={"input_tokens": 1, "output_tokens": 9, "total_tokens": 10})
+                return {"raw": ham, "parsed": sema(ekip="ekipman", eminlik=0.9)}
             butce = 100 if "100 TL" in istek else 7000
             return sema(nereden="Istanbul", adaylar=["Rome", "Izmir"], butce=butce)
 
@@ -68,6 +73,45 @@ class SahteModel(BaseChatModel):
         else:
             mesaj = AIMessage("sahte cevap")
         return ChatResult(generations=[ChatGeneration(message=mesaj)])
+
+
+class SahteKararlar:
+    """Decisions API'nin istek kurallarını denetler; kısa, belirsiz mesajda düşük eminlik döndürür."""
+
+    def __init__(self, **_):
+        self.decisions = self
+
+    def create(self, *, model, input, questions):
+        assert model == "gemini-decision-1" and input and questions
+        cevaplar = {}
+        for ad, soru in questions.items():
+            assert ad.isascii() and soru["instructions"]
+            olcut = soru.get("criteria")
+            if soru["type"] == "noul":
+                cevap = {"noul": 0.9, "confidence": 0.9}
+            elif soru["type"] == "choice":
+                assert len(olcut) >= 2 and all(k.isascii() for k in olcut)
+                ilk = 0.4 if "bir şey soracaktım" in input else 0.94
+                olasilik = {k: (1 - ilk) / (len(olcut) - 1) for k in olcut}
+                secim = "ekipman" if "ekipman" in olcut else next(iter(olcut))
+                olasilik[secim] = ilk
+                cevap = {"choice": secim, "probabilities": olasilik, "confidence": ilk}
+            else:
+                assert soru["type"] == "score" and len(olcut) >= 2 and all(olcut)
+                olasilik = {str(i): 1 / len(olcut) for i in range(len(olcut))}
+                cevap = {"score": (len(olcut) - 1) / 2, "probabilities": olasilik, "confidence": 1 / len(olcut)}
+            cevaplar[ad] = SimpleNamespace(**cevap)
+        return SimpleNamespace(answers=cevaplar, usage=SimpleNamespace(total_input_tokens=100, total_output_tokens=0))
+
+
+def karar_kurallari(ortam: dict):
+    # Eminse LLM yazar, değilse veya konu dışıysa insana gider; sınır değeri otomatik tarafta kalır.
+    yol = ortam["yolu_sec"]
+    assert yol({"ekip": "ekipman", "eminlik": 0.7}) == "taslak_yaz"
+    assert yol({"ekip": "ekipman", "eminlik": 0.69}) == "insana_ver"
+    assert yol({"ekip": "diger", "eminlik": 0.99}) == "insana_ver"
+    assert ortam["app"].invoke({"metin": "Merhaba, bir şey soracaktım."})["cevap"] == "(bir çalışan okuyacak)"
+    assert ortam["app"].invoke({"metin": "Valiz istiyorum"})["cevap"] == "sahte cevap"
 
 
 async def notebook_calistir(ad: str) -> dict:
@@ -179,11 +223,13 @@ def notlar_guncel_mi():
 
 
 async def main():
+    import google.genai
     import langchain.chat_models
     import langchain_google_genai
 
     langchain.chat_models.init_chat_model = lambda *_, **__: SahteModel()
     langchain_google_genai.GoogleGenerativeAIEmbeddings = lambda **_: DeterministicFakeEmbedding(size=64)
+    google.genai.Client = SahteKararlar
     os.environ["GOOGLE_API_KEY"] = "sahte"
 
     notlar_guncel_mi()
@@ -197,9 +243,10 @@ async def main():
             ders2 = await notebook_calistir(DERSLER[1])
             await graf_kurallari(ders2)
             await yedek_arac(ders2)
+            karar_kurallari(await notebook_calistir(KARAR_DERSI))
         finally:
             os.chdir(KOK)
-    print("\nTAMAM: iki ders de çalışıyor.")
+    print("\nTAMAM: üç ders de çalışıyor.")
 
 
 if __name__ == "__main__":

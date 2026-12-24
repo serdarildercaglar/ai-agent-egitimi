@@ -2,7 +2,7 @@
 
 from langchain.chat_models import init_chat_model
 
-model = init_chat_model("google_genai:gemini-3.6-flash")
+model = init_chat_model("google_genai:gemini-3.8-flash")
 
 from pypdf import PdfReader
 

@@ -2,7 +2,9 @@
 
 > **Ön koşul:** temel Python · **Uygulama:** [notebook](01_langchain_ile_seyahat_ajani.ipynb)
 
-Kurgusal Poyraz Gezi Kulübü'nün üyesiyiz. Hafta sonu için Roma ile İzmir arasında kaldık. Kulüp uçuşa destek veriyor ama kuralları bir PDF'in içinde. Bu derste kitapçığı okuyan, uçuş arayan ve şehir öneren bir ajanı parça parça kuracağız.
+Kurgusal Poyraz Gezi Kulübünün üyesiyiz. Hafta sonu için Roma ile İzmir arasında kaldık. Kulüp uçuşa destek veriyor ama kuralları bir PDF'in içinde. Bu derste kitapçığı okuyan, uçuş arayan ve şehir öneren bir ajanı parça parça kuracağız.
+
+> **Kodu ezberlemeniz veya sıfırdan yazmanız beklenmiyor.** Bazı satırlar temel Python'un ötesinde. Her bloktan sonra bakmanız gereken yeri söylüyoruz, gerisini notebook çalıştırır. Kodda geçen `model` ve `bugun` da notebook'un ilk hücrelerinde hazırlanır.
 
 **Ders sonunda:** tool calling, RAG, MCP ve skill'in ne işe yaradığını ayırt edebilecek, dördünü tek bir ajanda birleştirebileceksiniz.
 
@@ -35,16 +37,18 @@ def cebinden_cikan(bilet: int, destek: int, alis: date, ucus: date) -> str:
     destek: kitapçıkta yazan tam tutar, TL. Geç bilet kesintisini bu araç uygular, siz uygulamayın.
     alis: biletin alındığı tarih. ucus: gidiş uçuşunun tarihi.
     """
-    if (ucus - alis).days < 6:  # kitapçık kuralı: geç alınan bilette destek yarıya iner
-        destek = destek // 2
-    return f"Kulüp desteği {destek} TL, cebinizden çıkan {max(bilet - destek, 0)} TL"
+    gun = (ucus - alis).days
+    durum = "tam destek"
+    if gun < 6:  # kitapçık kuralı: geç alınan bilette destek yarıya iner
+        destek, durum = destek // 2, "geç bilet, yarım destek"
+    return f"Uçuşa {gun} gün var, {durum}: {destek} TL. Cebinizden çıkan {max(bilet - destek, 0)} TL"
 ```
 
 - `@tool` fonksiyonu modelin tanıyacağı bir araca çevirir.
 - Tırnak içindeki açıklama süs değildir. Model aracı **ne zaman** ve **hangi değerlerle** kullanacağına bu metne bakarak karar verir.
 - Yarıya inme kuralı kodun içinde. Model bu kuralı unutsa bile, verdiği değerler doğruysa hesap doğru çıkar.
 
-> **Bu dersi hazırlarken karşılaştığımız iki hata:** İlk sürümde araç iki tarih yerine "kalan gün" sayısını alıyordu ve açıklamada `destek` için yalnızca "TL" yazıyordu. Bir denemede model kesintiyi önce kendisi uyguladı, araca 1.300 yerine 650 gönderdi. Bir başkasında kalan günü yanlış saydı. Kod iki seferde de hatasız çalıştı, cevap düzgün görünüyordu ama tutar yanlıştı. Açıklamaya "tam tutar" yazdık, gün hesabını da koda aldık. İki ders: **açıklamayı net yazın, hesaplanabilen şeyi modele saydırmayın.**
+> **Bu dersi hazırlarken karşılaştığımız iki hata:** İlk sürümde araç iki tarih yerine "kalan gün" sayısını alıyordu ve açıklamada `destek` için yalnızca "TL" yazıyordu. Bir denemede model kesintiyi önce kendisi uyguladı, araca 1.300 yerine 650 gönderdi. Bir başkasında kalan günü yanlış saydı. Kod iki seferde de hatasız çalıştı, cevap düzgün görünüyordu ama tutar yanlıştı. Açıklamaya "tam tutar" yazdık, gün hesabını da koda aldık. Araç artık sonucu da gerekçesiyle söylüyor. Üç ders: **açıklamayı net yazın, hesabı modele bırakmayın, aracın sonucunu tek başına anlaşılır yapın.**
 
 Şimdi modele aracı tanıtıp bir soru soralım:
 
@@ -81,7 +85,7 @@ Bu döngüyü 6. bölümde `create_agent` bizim yerimize kuracak.
 
 ## 3. RAG: kendi belgemizde arama
 
-Az önce destek tutarını soruda biz verdik. Aslında o bilgi kitapçıkta. Çözüm, soruyla ilgili bölümü bulup modele vermektir. Buna **RAG** (Retrieval Augmented Generation) denir:
+Az önce destek tutarını soruda biz verdik. Aslında o bilgi kitapçıkta. Çözüm, soruyla ilgili bölümü bulup modele vermektir. Buna **RAG** (Retrieval Augmented Generation) denir. Bizim üç sayfa modele doğrudan da verilebilirdi; RAG yüzlerce sayfada gerekir, yöntemi küçük bir örnekte öğreniyoruz:
 
 ```mermaid
 graph LR
@@ -129,14 +133,14 @@ def ocr(sayfa) -> str:
 metinler = [sayfa.extract_text() or ocr(sayfa) for sayfa in sayfalar]
 ```
 
-- Mesajın içinde iki parça var: ne istediğimizi söyleyen **metin** ve sayfanın **görüntüsü**.
+- Mesajın içinde iki parça var: ne istediğimizi söyleyen **metin** ve sayfanın **görüntüsü**. `base64`, resmi mesajla gönderilebilecek yazıya çevirir; şifreleme değildir.
 - `extract_text() or ocr(sayfa)`: metin varsa onu kullanır, yoksa modele sorar. Her sayfayı modele göndermek daha yavaş ve pahalı olurdu.
 
-> **Dikkat:** LLM okuyamadığı yerde yanlış ama **inandırıcı** bir sayı yazabilir. "Tahmin etme" talimatı riski azaltır, sıfırlamaz. Tutar, tarih ve kimlik gibi alanları mutlaka kontrol edin. Gizli belgeleri dış bir modele göndermeden önce kurum kurallarına bakın.
+> **Dikkat:** LLM okuyamadığı yerde yanlış ama **inandırıcı** bir sayı yazabilir. "Tahmin etme" talimatı riski azaltır, sıfırlamaz. Tutar, tarih ve kimlik gibi alanları mutlaka kontrol edin.
 
 Kitapçıktaki mavi nota dikkat edin: tabloda İzmir desteği 850 TL, ama ocak ve şubatta 1.300 TL. Notu kaçıran bir okuma, yanlış cevap demektir.
 
-### 3.3 Aranabilir hale getirmek
+### 3.3 Aranabilir hâle getirmek
 
 ```python
 from langchain_core.documents import Document
@@ -154,10 +158,12 @@ print(len(parcalar), "parça aranmaya hazır")
 
 Belgeyi küçük parçalara bölüyor, her parçayı **embedding** ile anlamını temsil eden sayılara çeviriyoruz. Böylece "geç dönersem ne olur?" sorusu, aynı kelimeler geçmese de "geç getirilen valiz" bölümünü bulabilir. Her parçanın sayfa numarasını saklıyoruz ki cevap kaynağını gösterebilsin.
 
+> **Verimiz nereye gidiyor?** Kitapçığın bütün metni embedding için Google'a gider. Sorular, taranan sayfa ve bulunan parçalar Gemini'ye, uçuş aramaları Kiwi.com'a gider. Kurgusal bir kitapçıkta sorun yok. Şirket belgesiyle yalnızca kurumunuzun onayladığı model ve servisleri kullanın.
+
 <details>
 <summary>Derine in: parça boyutunu neye göre seçmeli?</summary>
 
-Küçük parça aramayı keskinleştirir ama tablonun altındaki notu tablodan koparabilir. Büyük parça bağlamı korur ama modele gereksiz metin taşır. Buradaki 600 karakter, tablo ile mavi notu birlikte tuttuğu için seçildi. Kendi belgenizde gerçek sorularla deneyin ve önce **aramanın** doğru parçayı getirip getirmediğine bakın. Yanlış cevapların önemli bir bölümü modelden değil, eksik aramadan gelir.
+Küçük parça aramayı keskinleştirir ama tablonun altındaki notu tablodan koparabilir. Büyük parça bağlamı korur ama modele gereksiz metin taşır. Buradaki 600 karakter, tablo ile mavi notu birlikte tutmak için seçildi; tuttuğunu notebook'taki arama sonucunda kontrol edin. Kendi belgenizde gerçek sorularla deneyin ve önce **aramanın** doğru parçayı getirip getirmediğine bakın. Yanlış cevapların önemli bir bölümü modelden değil, eksik aramadan gelir.
 
 </details>
 
@@ -175,7 +181,7 @@ RAG da ajan için bir tool oldu. Kitapçığa ne zaman bakacağına model karar 
 
 ## 4. MCP: hazır araca bağlanmak
 
-Uçuş aramasını sıfırdan yazmak uzun bir iştir. Kiwi.com bunu herkese açık bir **MCP** (Model Context Protocol) sunucusu olarak sunuyor. Bize bağlanmak kalıyor:
+Uçuş aramasını sıfırdan yazmak uzun bir iştir. Kiwi.com bunu herkese açık bir **MCP** (Model Context Protocol) sunucusu olarak sunuyor. Sunucu burada, Kiwi.com'un internette açık tuttuğu servis demek. Bize bağlanmak kalıyor:
 
 ```python
 from langchain.mcp import MCPAdapter
@@ -192,6 +198,7 @@ ucus_araci = next(a for a in mcp_araclari if a.name == "search-flight")
 - `list_tools()` sunucudaki araçları getirir. Bunları kendi yazdığımız tool'lar gibi kullanırız.
 - Sunucudaki her aracı ajana vermiyoruz, yalnızca `search-flight` aracını seçiyoruz. **Gerekmeyen yetkiyi vermeyin.**
 - Bu araç uçuş arar, bilet almaz.
+- `langchain.mcp` henüz beta. Gerçek projede paket sürümünü sabitleyin.
 
 Aracın açıklamasını biz yazmadık ama modele o da gidiyor. Son cümlesine bakalım:
 
@@ -246,7 +253,7 @@ skill_listesi = "\n".join(f"- {ad} ({aciklama(metin)})" for ad, metin in skills.
 print(skill_listesi)
 ```
 
-`skill_yukle` de sıradan bir tool: bir dosyanın metnini döndürüyor.
+`skill_yukle` de sıradan bir tool: bir dosyanın metnini döndürüyor. Kafanız karışmasın: ajan her şeye tool kapısından ulaşır. RAG, MCP ve skill, kapının arkasında ne olduğunu söyler.
 
 **Hangisini ne zaman?**
 
@@ -299,8 +306,17 @@ Sıradaki derste aynı seyahati, kuralları kodla yazarak kuracağız: [LangGrap
 - Kitapçık yerine şirketinizin izin yönetmeliği olsaydı hangi parçalar değişirdi, hangileri aynı kalırdı?
 - "Raporları her zaman üç maddeyle özetle" kuralı nereye yazılır?
 
+<details>
+<summary>Cevaplar</summary>
+
+- Bir tutar görmez, çünkü hesap yapılmadı. Elimizde yalnızca modelin isteği var.
+- Belge, araç açıklamaları, hesap kuralı ve skill değişir; uçuş aracı çıkar. Arama kodu ve `create_agent` aynı kalır.
+- Gerçekten her raporda geçerliyse system prompt'a, yalnızca bir rapor türü içinse o işin skill'ine.
+
+</details>
+
 ## Devamı için
 
-- [LangGraph 101](https://github.com/langchain-ai/langgraph-101): LangChain'in resmi giriş notebook'ları
+- [LangGraph 101](https://github.com/langchain-ai/langgraph-101): LangChain'in resmî giriş notebook'ları
 - [LangChain Foundations](https://github.com/langchain-ai/lca-lc-foundations): tool, RAG ve MCP dersleri
 - [LangChain'de MCP](https://docs.langchain.com/oss/python/langchain/mcp) ve [skills](https://docs.langchain.com/oss/python/langchain/multi-agent/skills)

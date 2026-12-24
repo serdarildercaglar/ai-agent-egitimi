@@ -40,7 +40,7 @@ class SahteModel(BaseChatModel):
         def doldur(istek):
             if "tutar" in sema.model_fields:
                 assert "1.300 TL" in OCR_METNI and "[Sayfa " in istek
-                return sema(tutar=1300)
+                return sema(tutar=1300, en_az_gece=2, sayfa=3)
             butce = 100 if "100 TL" in istek else 7000
             return sema(nereden="Istanbul", adaylar=["Rome", "Izmir"], butce=butce)
 
@@ -124,7 +124,7 @@ async def graf_kurallari(ortam: dict):
     # Bütçeye eşit fiyat geçer, bir lira fazlası elenir ve sıradaki şehre bakılır.
     config, sonuc = await basla({"Rome": 7001, "Izmir": 7000})
     assert "Izmir" in sonuc["__interrupt__"][0].value and "plan" not in sonuc
-    assert (await ortam["app"].ainvoke(Command(resume=" Evet "), config))["plan"] == "sahte cevap"
+    assert (await ortam["app"].ainvoke(Command(resume=" Evet. "), config))["plan"] == "sahte cevap"
 
     # "hayır" sıradaki şehre döner; şehir bitince vazgeçer.
     config, sonuc = await basla({"Rome": 1000, "Izmir": 2000})
@@ -145,7 +145,13 @@ async def graf_kurallari(ortam: dict):
     # Kitapçık kuralı: 6 gün kala tam destek, 5 gün kala yarısı.
     for gun, tutar in ((6, 3700), (5, 4350)):
         girdi = {"bilet": 5000, "destek": 1300, "alis": date(2027, 1, 1), "ucus": date(2027, 1, 1 + gun)}
-        assert f"çıkan {tutar} TL" in ortam["cebinden_cikan"].invoke(girdi)
+        assert f"Cebinizden çıkan {tutar} TL" in ortam["cebinden_cikan"].invoke(girdi)
+
+    # En az konaklama kuralı: 2 gece yeter, 1 gece desteği sıfırlar.
+    for gece, tutar in ((2, 1300), (1, 0)):
+        durum = {"ucus": {"sehir": "Rome", "fiyat": 5000}, "gidis": ortam["gidis"]}
+        hesap = ortam["destek_bul"]({**durum, "donus": ortam["gidis"] + timedelta(days=gece)})["hesap"]
+        assert f": {tutar} TL" in hesap and ("en az 2 gece" in hesap) == (gece == 1) and "sayfa 3" in hesap
 
     # Tarif ülkeye göre seçilir.
     for yurt_ici, ad in ((True, "yurt-ici-plan"), (False, "yurt-disi-plan")):

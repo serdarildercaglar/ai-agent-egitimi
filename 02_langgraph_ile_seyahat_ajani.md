@@ -138,7 +138,7 @@ class Seyahat(TypedDict):
     plan: str
 ```
 
-Normalde yeni değer eskisinin üzerine yazılır. `denenenler` farklıdır: `Annotated[..., add]` sayesinde yeni kayıt listeye **eklenir**. Bu birleştirme kuralına *reducer* denir.
+Normalde yeni değer eskisinin üzerine yazılır. `denenenler` farklıdır: `Annotated[..., add]` sayesinde yeni kayıt listeye **eklenir**. Bir günlük gibi, hangi şehirlere baktığımız silinmez. Bu birleştirme kuralına *reducer* denir.
 
 PDF'i parçalara ayırıp aranabilir yapan kod önceki dersle aynı, notebook'ta duruyor. Yeni olan, aramanın bir node içinde çalışması:
 
@@ -148,6 +148,8 @@ from pydantic import BaseModel, Field
 
 class Destek(BaseModel):
     tutar: int = Field(description="Şehrin uçuş desteği, TL. Şehir listede yoksa 0. Geç bilet kesintisini uygulama")
+    en_az_gece: int = Field(description="Şehir için istenen en az konaklama, gece. Şehir listede yoksa 0")
+    sayfa: int = Field(description="Tutarın yazdığı sayfanın numarası")
 
 
 def destek_bul(state: Seyahat):
@@ -159,20 +161,25 @@ def destek_bul(state: Seyahat):
         f"{ucus['sehir']} için {state['gidis']} tarihli uçuşun kulüp desteğini bul. "
         "Yalnızca aşağıdaki kitapçık bölümlerini kullan, tarihe bağlı notlara dikkat et.\n\n" + kaynak
     )
+    yeterli = (state["donus"] - state["gidis"]).days >= destek.en_az_gece
     hesap = cebinden_cikan.invoke({
         "bilet": ucus["fiyat"],
-        "destek": destek.tutar,
+        "destek": destek.tutar if yeterli else 0,
         "alis": bugun,
         "ucus": state["gidis"],
     })
-    return {"hesap": hesap, "kaynak": kaynak}
+    if not yeterli:
+        hesap += f". Destek için en az {destek.en_az_gece} gece kalmak gerekir"
+    return {"hesap": f"{hesap} (kitapçık, sayfa {destek.sayfa})", "kaynak": kaynak}
 ```
 
 Burada üç iş arka arkaya yapılıyor:
 
 1. **Ara:** Kitapçığın ilgili bölümleri bulunur. Modele "bakmak ister misin?" diye sorulmaz.
-2. **Oku:** Model bulunan bölümlerden destek tutarını çıkarır. `with_structured_output` cevabı serbest metin yerine alanları belli bir **form** olarak verir; `tutar` artık gerçek bir sayıdır.
-3. **Hesapla:** Çıkarma işlemini modele değil, önceki derste yazdığımız `cebinden_cikan` aracına bırakırız.
+2. **Oku:** Model bulunan bölümlerden destek tutarını, en az konaklamayı ve sayfa numarasını çıkarır. `with_structured_output` cevabı serbest metin yerine alanları belli bir **form** olarak verir; `tutar` artık gerçek bir sayıdır.
+3. **Hesapla:** Konaklama kuralını bir `if` ile kontrol ederiz. Çıkarma işlemini de modele değil, önceki derste yazdığımız `cebinden_cikan` aracına bırakırız.
+
+Kitapçıktaki üyelik süresi ve yıllık seyahat sınırını bilerek dışarıda bıraktık: üye kaydı bizde yok. Gerçek bir akışta onlar da birer kod kuralı olurdu.
 
 | | Ajan içinde RAG | Sabit adım olarak RAG |
 |---|---|---|
@@ -188,7 +195,7 @@ Uçuş aramadan önce kullanıcının cümlesini forma çeviriyoruz:
 class Istek(BaseModel):
     nereden: str = Field(description="Kalkış şehri, İngilizce adıyla")
     adaylar: list[str] = Field(description="Gidilebilecek şehirler, İngilizce adlarıyla, istenen sırayla")
-    butce: int = Field(description="Kişi başı uçuş bütçesi, TL")
+    butce: int = Field(description="Kişi başı uçuş bütçesi, TL. Söylenmediyse 0")
 
 
 def istegi_anla(state: Seyahat):
@@ -233,7 +240,7 @@ async def ucus_ara(state: Seyahat):
     return {"ucus": ucus, "adaylar": kalanlar, "denenenler": [not_]}
 ```
 
-Tarih ve para birimi her zaman doğru biçimde gider. Onlarca uçuşluk cevaptan yalnızca gerekenleri saklarız.
+Ne yapıyor? Listeden ilk şehri alır, kalanları geri koyar, uçuşu sorar ve en ucuzunu not kâğıdına yazar. Tarih ve para birimi her zaman doğru biçimde gider. JSON, programların birbirine veri gönderirken kullandığı düzenli metindir.
 
 Bütçe kuralı artık bir prompt cümlesi değil, bir `if` satırı:
 
@@ -245,14 +252,14 @@ def butce_kontrol(state: Seyahat) -> Literal["destek_bul", "ucus_ara", "vazgec"]
     return "ucus_ara" if state["adaylar"] else "vazgec"
 ```
 
-Bu dersin en önemli fikri burada. Model kaç kez çalışırsa çalışsın 7.001 TL'lik uçuş 7.000 TL'lik bütçeden geçemez. İyi bir iş bölümü:
+Bu dersin en önemli fikri burada. Model kaç kez çalışırsa çalışsın 7.001 TL'lik uçuş 7.000 TL'lik bütçeden geçemez. Burada bütçeyi **destekten önceki** bilet fiyatıyla karşılaştırıyoruz; bu bir iş kararıdır ve tek satırda değişir. İyi bir iş bölümü:
 
 - **Modele bırakın:** serbest metni anlamak, yazı yazmak, görüntü okumak
 - **Koda yazın:** sayı karşılaştırmak, yetki kontrolü, onay, sıralama
 
 ### Servis yanıt vermezse
 
-Dış servisler bazen hata verir. Grafı kurarken bu node'a bir `RetryPolicy` ekliyoruz: hata olursa biraz bekleyip yeniden dener, node en fazla üç kez çalışır.
+Dış servisler bazen hata verir. Grafı kurarken bu node'a bir `RetryPolicy` ekliyoruz: hata olursa biraz bekleyip yeniden dener, node en fazla üç kez çalışır. Üçüncüde de olmazsa graf hatayla durur; yanlış bilgiyle devam etmesinden iyidir.
 
 > **Dikkat:** MCP aracı hata verdiğinde Python hatası fırlatmayabilir; hatayı sıradan bir **metin** olarak döndürebilir. Kontrol etmezseniz akış yanlış veriyle devam eder. Bizde metin JSON'a çevrilemediği için adım durur ve yeniden denenir.
 
@@ -313,7 +320,7 @@ from langgraph.types import interrupt
 def onay_al(state: Seyahat):
     ucus = state["ucus"]
     cevap = interrupt(f"{ucus['sehir']}: bilet {ucus['fiyat']} TL. {state['hesap']}. Onaylıyor musunuz? (evet/hayır)")
-    return {"onay": cevap.strip().lower() == "evet"}
+    return {"onay": cevap.strip(" .!").lower() == "evet"}
 
 
 def onay_kontrol(state: Seyahat) -> Literal["plan_yaz", "ucus_ara", "vazgec"]:
@@ -341,15 +348,17 @@ durdu = deneme_app.invoke({"ucus": {"sehir": "Izmir", "fiyat": 5000}, "hesap": "
 print(durdu["__interrupt__"][0].value)
 ```
 
-Aynı `thread_id` ile cevabı verince kaldığı yerden devam eder:
+Aynı `thread_id` ile cevabı verince devam eder. Önceki adımlar tekrarlanmaz:
 
 ```python
 deneme_app.invoke(Command(resume="Evet"), deneme_config)["onay"]
 ```
 
-Kayıt durduğu sürece onay bir dakika sonra da gelebilir, ertesi gün de.
+Kayıt durduğu sürece onay bir dakika sonra da gelebilir, ertesi gün de. Yeni bir istek içinse yeni bir `thread_id` verin, yoksa eski bilgiler karışır.
 
-> **Dikkat:** Graf devam ederken `onay_al` fonksiyonu **baştan** çalışır. Bu yüzden `interrupt` satırından önce e-posta gönderme veya ödeme alma gibi işlemler yapmayın; iki kez gerçekleşir.
+"Evet" dışındaki her cevap ret sayılır: şüphede güvenli taraf budur. Gerçek bir ekranda metin yerine iki düğme kullanın.
+
+> **Dikkat:** Önceki adımlar tekrarlanmaz, ama durduğu adım, yani `onay_al` fonksiyonu **baştan** çalışır. Bu yüzden `interrupt` satırından önce e-posta gönderme veya ödeme alma gibi işlemler yapmayın; iki kez gerçekleşir.
 
 `InMemorySaver` yalnızca denemeler içindir; program kapanınca kayıtlar silinir. Gerçek uygulamada veritabanına yazan bir checkpointer (örneğin `PostgresSaver`) kullanın.
 
@@ -387,7 +396,7 @@ graf.add_edge("vazgec", END)
 app = graf.compile(checkpointer=InMemorySaver())
 ```
 
-Okuması kolay: önce node'lar, sonra sabit oklar (`add_edge`) ve koşullu oklar (`add_conditional_edges`), en sonda `compile`.
+Okuması kolay: önce node'lar, sonra sabit oklar (`add_edge`) ve koşullu oklar (`add_conditional_edges`), en sonda `compile`. Aşağıdaki `baslat` grafı çalıştırır, `goster` sonucu yazdırır; ikisi de notebook'ta tanımlı.
 
 ```python
 config = await baslat(
@@ -422,6 +431,7 @@ goster(await app.ainvoke(Command(resume="evet"), config))
 - [ ] Kayıtlar kalıcı bir veritabanında ve kullanıcının yetkisi ayrıca kontrol ediliyor.
 - [ ] Döngülerin bir sonu var. Bizimki şehir listesi bitince durur.
 - [ ] Modelin okuduğu kritik sayılar (OCR, bütçe, destek) kontrol ediliyor.
+- [ ] Cevabı bilinen örneklerden küçük bir test seti var. Her değişiklikten sonra kaçının doğru çıktığına bakılıyor.
 
 ## 8. Kendi işinize uyarlayın
 
@@ -431,6 +441,6 @@ Son soru: Bu iş için `create_agent` yeter mi, graf mı gerekir?
 
 ## Devamı için
 
-- [LangGraph Essentials](https://github.com/langchain-ai/lca-langgraph-essentials): state, edge, hafıza ve interrupt için kısa resmi dersler
+- [LangGraph Essentials](https://github.com/langchain-ai/lca-langgraph-essentials): state, edge, hafıza ve interrupt için kısa resmî dersler
 - [LangGraph 101](https://github.com/langchain-ai/langgraph-101): aynı ajanı önce `create_agent`, sonra grafla kurar
 - [LangGraph dokümantasyonu](https://docs.langchain.com/oss/python/langgraph/overview)

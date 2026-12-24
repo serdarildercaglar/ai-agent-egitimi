@@ -2,9 +2,9 @@
 
 LangChain ve LangGraph'ı tek bir günlük hayat örneğiyle öğreten Türkçe uygulamalı eğitim: hafta sonu kaçamağı planlayan bir ajan.
 
-Temel Python bilgisi yeter.
+Kodu okumak için temel Python yeter; ileri satırları ezberlemeniz veya yazmanız beklenmez.
 
-**0. Terimler:** Koda geçmeden önce [`sunum.html`](sunum.html) dosyasını indirip tarayıcıda açın. Terimleri aynı seyahat üzerinden adım adım canlandırır; internet gerektirmez. Sağ ok ilerletir, `F` tam ekran yapar. 1-10. slaytlar ilk derse, 11-16. slaytlar ikinci derse hazırlıktır.
+**0. Terimler:** Koda geçmeden önce [`sunum.html`](sunum.html) dosyasını indirip tarayıcıda açın. Terimleri aynı seyahat üzerinden adım adım canlandırır; internet gerektirmez. Sağ ok ilerletir, `F` tam ekran yapar. Yazdırınca (Ctrl+P) her slayt, notlarıyla birlikte bir A4 sayfa olur. 1-12. slaytlar ilk derse, 13-20. slaytlar ikinci derse hazırlıktır.
 
 | Ders | Konular | Not | Uygulama |
 |---|---|---|---|

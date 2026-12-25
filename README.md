@@ -1,6 +1,6 @@
 # AI Agent Eğitimi: LangChain ve LangGraph
 
-LangChain ve LangGraph'ı tek bir günlük hayat örneğiyle öğreten Türkçe uygulamalı eğitim: hafta sonu kaçamağı planlayan bir ajan. Üçüncü ders, aynı senaryoda metin yazmadan karar veren System One modellerini tanıtır.
+LangChain ve LangGraph'ı tek bir günlük hayat örneğiyle öğreten Türkçe uygulamalı eğitim: hafta sonu gezisi planlayan bir ajan. Üçüncü ders, aynı senaryoda metin yazmadan karar veren System One modellerini tanıtır.
 
 Kodu okumak için temel Python yeter; ileri satırları ezberlemeniz veya yazmanız beklenmez.
 

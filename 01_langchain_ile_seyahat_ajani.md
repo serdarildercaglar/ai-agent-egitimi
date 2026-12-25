@@ -2,7 +2,7 @@
 
 > **Ön koşul:** temel Python · **Uygulama:** [notebook](01_langchain_ile_seyahat_ajani.ipynb)
 
-Kurgusal Poyraz Gezi Kulübünün üyesiyiz. Hafta sonu için Roma ile İzmir arasında kaldık. Kulüp uçuşa destek veriyor ama kuralları bir PDF'in içinde. Bu derste kitapçığı okuyan, uçuş arayan ve şehir öneren bir ajanı parça parça kuracağız.
+Kurgusal Poyraz Gezi Kulübü'nün üyesiyiz. Hafta sonu için Roma ile İzmir arasında kaldık. Kulüp uçuşa destek veriyor ama kuralları bir PDF'in içinde. Bu derste kitapçığı okuyan, uçuş arayan ve şehir öneren bir ajanı parça parça kuracağız.
 
 > **Kodu ezberlemeniz veya sıfırdan yazmanız beklenmiyor.** Bazı satırlar temel Python'un ötesinde. Her bloktan sonra bakmanız gereken yeri söylüyoruz, gerisini notebook çalıştırır. Kodda geçen `model` ve `bugun` da notebook'un ilk hücrelerinde hazırlanır.
 
@@ -55,7 +55,7 @@ def cebinden_cikan(bilet: int, destek: int, alis: date, ucus: date) -> str:
 ```python
 cevap = model.bind_tools([cebinden_cikan]).invoke(
     f"Biletim 5000 TL, kulüp desteği 1300 TL. Bileti bugün, {bugun} tarihinde alıyorum. "
-    f"Uçuşum {bugun + timedelta(days=3)}. Cebimden ne çıkar?"
+    f"Uçuşum {bugun + timedelta(days=3)}. Ne kadar öderim?"
 )
 
 print("Metin:", repr(cevap.text))
@@ -161,7 +161,7 @@ Belgeyi küçük parçalara bölüyor, her parçayı **embedding** ile anlamın�
 > **Verimiz nereye gidiyor?** Kitapçığın bütün metni embedding için Google'a gider. Sorular, taranan sayfa ve bulunan parçalar Gemini'ye, uçuş aramaları Kiwi.com'a gider. Kurgusal bir kitapçıkta sorun yok. Şirket belgesiyle yalnızca kurumunuzun onayladığı model ve servisleri kullanın.
 
 <details>
-<summary>Derine in: parça boyutunu neye göre seçmeli?</summary>
+<summary>Ayrıntı: parça boyutunu neye göre seçmeli?</summary>
 
 Küçük parça aramayı keskinleştirir ama tablonun altındaki notu tablodan koparabilir. Büyük parça bağlamı korur ama modele gereksiz metin taşır. Buradaki 600 karakter, tablo ile mavi notu birlikte tutmak için seçildi; tuttuğunu notebook'taki arama sonucunda kontrol edin. Kendi belgenizde gerçek sorularla deneyin ve önce **aramanın** doğru parçayı getirip getirmediğine bakın. Yanlış cevapların önemli bir bölümü modelden değil, eksik aramadan gelir.
 
@@ -218,7 +218,7 @@ Ajanın araçları var ama *bizim* nasıl bir plan istediğimizi bilmiyor. Bunu 
 %%writefile skills/hafta-sonu-plani/SKILL.md
 ---
 name: hafta-sonu-plani
-description: Kulüp üyesi için hafta sonu kaçamağı planlar, şehirleri destek sonrası fiyata göre karşılaştırır.
+description: Kulüp üyesi için hafta sonu gezisi planlar, şehirleri destek sonrası fiyata göre karşılaştırır.
 ---
 
 # Hafta sonu planı
@@ -253,7 +253,7 @@ skill_listesi = "\n".join(f"- {ad} ({aciklama(metin)})" for ad, metin in skills.
 print(skill_listesi)
 ```
 
-`skill_yukle` de sıradan bir tool: bir dosyanın metnini döndürüyor. Kafanız karışmasın: ajan her şeye tool kapısından ulaşır. RAG, MCP ve skill, kapının arkasında ne olduğunu söyler.
+`skill_yukle` de sıradan bir tool: bir dosyanın metnini döndürüyor. Kısaca, ajan her şeye tool kapısından ulaşır. RAG, MCP ve skill, kapının arkasında ne olduğunu söyler.
 
 **Hangisini ne zaman?**
 
@@ -270,7 +270,7 @@ from langchain.agents import create_agent
 agent = create_agent(
     model,
     tools=[cebinden_cikan, kitapcik_ara, ucus_araci, skill_yukle],
-    system_prompt=f"""Sen Poyraz Gezi Kulübü üyelerine yardım eden, Türkçe konuşan bir seyahat asistanısın. Bugün {bugun}.
+    system_prompt=f"""Sen Poyraz Gezi Kulübü üyelerine yardım eden, Türkçe konuşan bir seyahat asistanısın. Üyelere her zaman "siz" diye hitap et. Bugün {bugun}.
 Görev aşağıdaki skill'lerden birine uyuyorsa önce skill_yukle ile talimatını oku, sonra uygula.
 
 Skill'ler:

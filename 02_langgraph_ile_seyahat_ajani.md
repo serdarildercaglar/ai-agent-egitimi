@@ -95,7 +95,7 @@ ajan = dongu.compile()
 | `ToolNode` | Modelin istediği aracı çalıştıran hazır node |
 | `tools_condition` | "Model araç istedi mi?" sorusunu soran hazır koşullu edge |
 
-Notebook'ta bu grafla `create_agent`'in çizimini alt alta göreceksiniz: aynı şekil. Hazır ajan sihirli değildir, iki node'lu bir graftır.
+Notebook'ta bu grafla `create_agent`'in çizimini alt alta göreceksiniz: aynı şekil. Hazır ajan da iki node'lu bir graftır.
 
 Bu bölüm döngünün nasıl çalıştığını görmek içindi. **Buradan sonra kendi akışımızı kuruyoruz:**
 
@@ -273,12 +273,12 @@ Arama tekrarlanabilir bir iştir. Ödeme gibi bir adımda tekrar denemek ise çi
 %%writefile skills/yurt-ici-plan/SKILL.md
 ---
 name: yurt-ici-plan
-description: Yurt içi hafta sonu kaçamağı için kısa plan yazar.
+description: Yurt içi hafta sonu gezisi için kısa plan yazar.
 ---
 
 # Yurt içi plan
 
-1. En fazla 10 kısa satır yaz, samimi bir dil kullan.
+1. En fazla 10 kısa satır yaz, sıcak ama profesyonel bir dil kullan, üyeye "siz" diye hitap et.
 2. İlk satırda şehir, tarihler ve uçuş linki olsun.
 3. Kulüp desteğini ve cebinden çıkan tutarı verilen hesaptan aynen aktar.
 4. Desteği almak için gereken adımları kitapçıktan tek tek yaz, her birine sayfa numarası ekle.
@@ -363,7 +363,7 @@ Kayıt durduğu sürece onay bir dakika sonra da gelebilir, ertesi gün de. Yeni
 `InMemorySaver` yalnızca denemeler içindir; program kapanınca kayıtlar silinir. Gerçek uygulamada veritabanına yazan bir checkpointer (örneğin `PostgresSaver`) kullanın.
 
 <details>
-<summary>Derine in: konuşmalar arası hafıza</summary>
+<summary>Ayrıntı: konuşmalar arası hafıza</summary>
 
 Checkpointer tek bir konuşmanın durumunu saklar. "Bu üye pencere kenarını sever" gibi konuşmalar arasında kalması gereken bilgiler için LangGraph'ta ayrı bir yapı vardır: `Store`.
 
@@ -435,7 +435,7 @@ goster(await app.ainvoke(Command(resume="evet"), config))
 
 ## 8. Kendi işinize uyarlayın
 
-Son adımda kod yok. IT ve business'tan karışık 3-4 kişilik gruplarda gerçek bir süreç seçip notebook'un sonundaki tabloyu dolduruyoruz: hangi belge, hangi sistem, hangi tarif, hangi kesin kural ve kimin onayı?
+Son adımda kod yok. IT ve iş birimlerinden karma 3-4 kişilik gruplarda gerçek bir süreç seçip notebook'un sonundaki tabloyu dolduruyoruz: hangi belge, hangi sistem, hangi tarif, hangi kesin kural ve kimin onayı? Son ikisi teknik değil, yetki ve sorumluluk kararıdır; varsa gruptaki yönetici veya teknik lider yanıtlasın.
 
 Son soru: Bu iş için `create_agent` yeter mi, graf mı gerekir?
 
